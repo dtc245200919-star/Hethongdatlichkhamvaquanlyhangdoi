@@ -76,3 +76,21 @@ dotnet test tests/ClinicQueue.Tests/ClinicQueue.Tests.csproj
 ## 9. Đánh giá
 
 Hệ thống đáp ứng luồng đặt lịch phân tán, cấp số bất đồng bộ, thông báo thời gian thực và phục hồi khi broker hoặc database tạm thời gián đoạn. Các phần mở rộng authentication/authorization và audit chuyên sâu có thể phát triển ở giai đoạn tiếp theo.
+
+## 10. Xác thực và phân quyền
+
+- Bổ sung cơ chế xác thực cho người dùng, bác sĩ và nhân viên quản lý bằng JWT hoặc tích hợp OIDC/Identity Provider.
+- Chia quyền theo vai trò như `Patient`, `Staff` và `Admin`.
+- Bệnh nhân chỉ được đặt lịch, tra cứu hoặc hủy các lịch của chính mình.
+- Bác sĩ chỉ xem và cập nhật hàng đợi trong phạm vi được phân công.
+- Nhân viên quản lý được phép cấu hình phòng khám và trạng thái phục vụ.
+- API, SignalR Hub và các thao tác quản trị phải kiểm tra quyền ở cấp endpoint; hành động không được cấp quyền phải trả lỗi `401 Unauthorized` hoặc `403 Forbidden`.
+- Token nên có thời hạn ngắn, xác minh issuer/audience và được truyền qua HTTPS trong môi trường triển khai.
+
+## 11. Audit và truy vết hoạt động
+
+- Ghi audit khi tạo, hủy hoặc thay đổi lịch khám, thay đổi trạng thái bác sĩ/phòng và đăng nhập/thay đổi quyền.
+- Mỗi bản ghi audit gồm thời gian, định danh người thực hiện, vai trò, hành động, đối tượng, kết quả, địa chỉ IP và Correlation ID.
+- Luồng xử lý nên ghi thêm trace hoặc log theo cùng Correlation ID để truy vết yêu cầu từ REST API qua RabbitMQ và Queue Worker.
+- Lưu audit riêng khỏi dữ liệu nghiệp vụ hoặc đưa vào chuỗi append-only; hạn chế chỉnh sửa và thiết lập quy tắc lưu trữ theo yêu cầu của bệnh viện.
+- Hạn chế dữ liệu nhạy cảm trong log; mã hóa, phân quyền truy cập và định kỳ kiểm tra nhật ký để hỗ trợ điều tra sự cố.
