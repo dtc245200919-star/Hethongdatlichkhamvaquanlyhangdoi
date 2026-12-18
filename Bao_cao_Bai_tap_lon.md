@@ -94,3 +94,16 @@ Hệ thống đáp ứng luồng đặt lịch phân tán, cấp số bất đ�
 - Luồng xử lý nên ghi thêm trace hoặc log theo cùng Correlation ID để truy vết yêu cầu từ REST API qua RabbitMQ và Queue Worker.
 - Lưu audit riêng khỏi dữ liệu nghiệp vụ hoặc đưa vào chuỗi append-only; hạn chế chỉnh sửa và thiết lập quy tắc lưu trữ theo yêu cầu của bệnh viện.
 - Hạn chế dữ liệu nhạy cảm trong log; mã hóa, phân quyền truy cập và định kỳ kiểm tra nhật ký để hỗ trợ điều tra sự cố.
+
+## 12. Yêu cầu mở rộng
+
+Phân hệ có thể được nâng cấp theo các yêu cầu vận hành sau:
+
+- **Retry và dead-letter queue:** thử xử lý lại bản tin không thành công bằng retry queue có TTL, giới hạn số lần thử và chuyển bản tin quá số lần thử vào dead-letter queue để kiểm tra hoặc xử lý thủ công.
+- **Idempotent consumer:** xác định bản tin trùng bằng `AppointmentId` hoặc `MessageId`; chỉ xử lý lịch ở trạng thái `Pending`, đồng thời bỏ qua sự kiện cũ hoặc đã xử lý để tránh cấp trùng số thứ tự.
+- **Correlation ID:** nhận `X-Correlation-ID` từ API, sinh ID mới khi thiếu, trả ID trong HTTP response và truyền ID xuyên REST API, outbox, RabbitMQ, Queue Worker và Notification Service.
+- **Health check:** cung cấp endpoint `/health` cho API và Notification Service; Docker Compose có health check cho PostgreSQL, RabbitMQ, API và Notification Service để điều phối khởi động và phát hiện dịch vụ không sẵn sàng.
+- **Structured logging:** cấu hình JSON console logging, ghi các thông tin có cấu trúc như Correlation ID, Appointment ID, Doctor ID, Queue Number, Event Type, Delivery Tag và kết quả xử lý.
+- **Authentication và authorization:** bổ sung xác thực JWT/OIDC, phân vai trò `Patient`, `Staff`, `Admin`, kiểm tra quyền tại REST API và SignalR Hub; bảo vệ endpoint quản trị và giới hạn truy cập dữ liệu theo danh tính.
+- **Thêm service hoặc tăng subscriber:** cho phép chạy nhiều instance Notification Service hoặc Queue Worker. RabbitMQ phân phối bản tin giữa các consumer trong cùng queue; để fan-out cho nhiều Notification Service độc lập, khai báo queue riêng và bind cùng routing key `queue.changed`.
+- **Scale và phục hồi:** cấu hình replica qua Docker Compose/Kubernetes, kiểm tra health/liveness/readiness, dùng broker và database bền vững, ưu tiên nhiều consumer ngang hàng và giữ nguyên cơ chế outbox, manual acknowledgement và publisher confirm.
