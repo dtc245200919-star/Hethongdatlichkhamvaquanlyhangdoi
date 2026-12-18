@@ -113,7 +113,9 @@ app.MapGet("/doctors/{doctorId:guid}/slots", async (
         return Results.BadRequest(new { error = "Ngày khám phải nằm trong 30 ngày tới." });
     }
 
-    var start = requestedDate.ToDateTime(TimeOnly.MinValue);
+    var start = DateTime.SpecifyKind(
+        requestedDate.ToDateTime(TimeOnly.MinValue),
+        DateTimeKind.Unspecified);
     var end = start.AddDays(1);
     var bookedSlots = await db.Appointments.AsNoTracking()
         .Where(appointment =>
@@ -286,7 +288,9 @@ app.MapGet("/queues/{doctorId:guid}", async (
     }
 
     var queueDate = date ?? DateOnly.FromDateTime(DateTime.Today);
-    var start = queueDate.ToDateTime(TimeOnly.MinValue);
+    var start = DateTime.SpecifyKind(
+        queueDate.ToDateTime(TimeOnly.MinValue),
+        DateTimeKind.Unspecified);
     var end = start.AddDays(1);
     var appointments = await db.Appointments.AsNoTracking()
         .Where(appointment =>
